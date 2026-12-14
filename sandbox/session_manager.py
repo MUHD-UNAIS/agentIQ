@@ -1,6 +1,7 @@
-
+from sandbox.command_runner import run_bounded_command
 import time
 import uuid
+
 
 from docker.errors import NotFound
 from docker.types import LogConfig
@@ -23,6 +24,7 @@ class SandboxSession:
         self.command_history = []
 
         self.cleanup_success = False
+        self._session_deadline = None
 
     def start(self):
 
@@ -129,8 +131,12 @@ class SandboxSession:
                 raise RuntimeError(
                     "Session container failed to start"
                 )
-
             self.cleanup_success = False
+
+            self._session_deadline = (
+                time.monotonic()
+                + self.config.session_timeout_seconds
+            )
 
             return self.container.id
 
@@ -165,6 +171,7 @@ class SandboxSession:
             "commands_executed": len(self.command_history)
         }
 
+    
     def execute(self, command, workdir="/testbed"):
 
         if (
@@ -175,12 +182,29 @@ class SandboxSession:
                 for item in command
             )
         ):
+
             raise ValueError(
                 "Command must be a non-empty list of strings"
             )
 
         if self.container is None:
-            raise RuntimeError("No active session")
+
+            raise RuntimeError(
+                "No active session"
+            )
+
+        remaining_session_time = (
+            self._session_deadline
+            - time.monotonic()
+        )
+
+        if remaining_session_time <= 0:
+
+            self.close()
+
+            raise RuntimeError(
+                "Session time budget exceeded"
+            )
 
         self.container.reload()
 
@@ -190,79 +214,90 @@ class SandboxSession:
                 "Session container is not running"
             )
 
-        start_time = time.monotonic()
+        remaining_session_time = (
+            self._session_deadline
+            - time.monotonic()
+        )
 
-        # Initial timeout protection for trusted commands.
-        # Full session timeout enforcement comes later.
+        if remaining_session_time <= 0:
 
-        wrapped_command = [
+            self.close()
 
-            "timeout",
+            raise RuntimeError(
+                "Session time budget exceeded"
+            )
 
-            "--kill-after=2s",
+        container_id = self.container.id
 
-            f"{self.config.timeout_seconds}s",
-
-            *command
-        ]
+        effective_timeout = min(
+            self.config.timeout_seconds,
+            remaining_session_time
+        )
 
         try:
 
-            result = self.container.exec_run(
+            result = run_bounded_command(
 
-                cmd=wrapped_command,
+                container_id=container_id,
 
-                stdout=True,
+                command=command,
 
-                stderr=True,
+                workdir=workdir,
 
-                stdin=False,
+                timeout_seconds=effective_timeout,
 
-                tty=False,
-
-                privileged=False,
-
-                user="65534:65534",
-
-                workdir=workdir
+                max_output_bytes=(
+                    self.config.max_output_bytes
+                )
             )
 
         except Exception:
-
-            # Do not leave the session running after an
-            # unexpected execution infrastructure error.
 
             self.close()
 
             raise
 
-        output = (result.output or b"").decode(
-            "utf-8",
-            errors="replace"
-        )
-
-        duration = time.monotonic() - start_time
-
         execution = {
+
             "session_id": self.session_id,
-            "container_id": self.container.id,
-            "command_number":
-                len(self.command_history) + 1,
+
+            "container_id": container_id,
+
+            "command_number": (
+                len(self.command_history) + 1
+            ),
+
             "command": command.copy(),
+
             "working_directory": workdir,
-            "exit_code": result.exit_code,
-            "output": output,
-            "duration_seconds": round(duration, 4),
-            "status": (
-                "completed"
-                if result.exit_code == 0
-                else "failed"
-            )
+
+            **result
         }
 
         self.command_history.append(execution)
 
+        if result["status"] in (
+            "timeout",
+            "output_limit",
+            "error"
+        ):
+
+            # Terminate the whole evaluation session.
+
+            self.close()
+
+            execution["session_terminated"] = True
+
+            execution["cleanup_success"] = (
+                self.cleanup_success
+            )
+
+        else:
+
+            execution["session_terminated"] = False
+
         return execution
+
 
     def stop(self):
 
