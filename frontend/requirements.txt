@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+pydantic
+python-dotenv
+numpy
+scipy
+pandas
+pytest
+docker
+httpx
+datasets
+gitpython
