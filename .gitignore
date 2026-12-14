@@ -9,3 +9,4 @@ results/
 *.log
 benchmarks/data/
 workspaces/
+.env
