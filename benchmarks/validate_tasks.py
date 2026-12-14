@@ -1,4 +1,3 @@
-
 import json
 import re
 import subprocess
@@ -14,7 +13,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "benchmarks" / "data"
 
 TASKS_FILE = DATA_DIR / "tasks.json"
-
 AGENT_TASKS_FILE = DATA_DIR / "agent_tasks.json"
 
 WORKSPACE_DIR = PROJECT_ROOT / "workspaces"
@@ -218,10 +216,31 @@ def main():
     print("Failed workspaces:", failed_workspaces)
     print("Not downloaded:", not_downloaded)
 
-    if len(raw_tasks) != 300:
+    
+    if len(raw_tasks) != 371:
         global_errors.append(
-            "Expected 300 SWE-bench Lite tasks"
+            "Expected 371 benchmark tasks"
         )
+
+    source_counts = Counter(
+        task.source for task in valid_tasks
+    )
+
+    expected_sources = {
+        "SWE-bench Lite": 300,
+        "SWE-bench Verified": 71
+    }
+
+    if dict(source_counts) != expected_sources:
+        global_errors.append(
+            f"Unexpected source distribution: "
+            f"{source_counts}"
+        )
+
+    print("\n--- Dataset Source Validation ---")
+
+    for source, count in source_counts.items():
+        print(f"{source}: {count}")
 
     if verified_workspaces == 0:
         global_errors.append(
