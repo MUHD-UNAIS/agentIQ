@@ -15,6 +15,10 @@ class SandboxConfig:
 
     log_tail: int = 1000
 
+    session_timeout_seconds: int = 1800
+
+    max_output_bytes: int = 1024 * 1024
+
     def __post_init__(self):
 
         for name in (
@@ -22,7 +26,9 @@ class SandboxConfig:
             "memory_limit_mb",
             "process_limit",
             "timeout_seconds",
-            "log_tail"
+            "log_tail",
+            "session_timeout_seconds",
+            "max_output_bytes"
         ):
 
             value = getattr(self, name)

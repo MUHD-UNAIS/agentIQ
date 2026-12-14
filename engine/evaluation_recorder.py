@@ -1,9 +1,9 @@
-
 import json
 import uuid
 import base64
 import hashlib
 import shutil
+import time
 
 from pathlib import Path
 from datetime import datetime, timezone
@@ -110,6 +110,46 @@ git diff \
             ),
             encoding="utf-8"
         )
+
+
+    @staticmethod
+    def publish_directory(
+        temp_dir,
+        run_dir,
+        max_attempts=8
+    ):
+
+        for attempt in range(max_attempts):
+
+            try:
+
+                self.publish_directory(
+                    temp_dir,
+                    run_dir
+                )
+
+                return
+
+            except PermissionError:
+
+                if attempt == max_attempts - 1:
+
+                    raise
+
+                delay = min(
+                    0.25 * (2 ** attempt),
+                    2.0
+                )
+
+                print(
+                    "Temporary directory access denied. "
+                    f"Retrying ({attempt + 1}/{max_attempts - 1})..."
+                )
+
+                time.sleep(delay)
+
+
+
 
     def save_run(
         self,
