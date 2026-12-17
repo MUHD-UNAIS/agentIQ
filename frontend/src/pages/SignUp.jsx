@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+const initialForm = {
+  fullName: '',
+  username: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+};
+
+const inputClassName = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10';
+
 function SignUp() {
-  const [form, setForm] = useState({
-    fullName: '',
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  });
+  const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -27,28 +31,29 @@ function SignUp() {
       return;
     }
 
-    // Account creation will be connected to the backend later.
-    setMessage('Form complete. Account creation is not connected yet.');
+    setMessage('Your details are ready. Account creation will be connected later.');
   };
 
-  const inputClassName = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10';
-
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 p-4">
-      <div className="pointer-events-none absolute -left-16 top-12 h-72 w-72 rounded-full bg-blue-200/40 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 bottom-8 h-80 w-80 rounded-full bg-cyan-200/40 blur-3xl" />
+    <div className="auth-screen relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 p-4">
+      <div className="auth-glow auth-glow--one pointer-events-none absolute -left-16 top-12 h-72 w-72 rounded-full bg-blue-200/40 blur-3xl" />
+      <div className="auth-glow auth-glow--two pointer-events-none absolute -right-16 bottom-8 h-80 w-80 rounded-full bg-cyan-200/40 blur-3xl" />
 
       <main className="relative z-10 w-full max-w-lg">
         <header className="mb-7 text-center">
-          <h1 className="mb-2 text-4xl font-bold text-gray-900">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-cyan-600 to-teal-600 text-lg font-bold text-white shadow-lg shadow-blue-600/25">
+            IQ
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight text-gray-900">
             Agent<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600">IQ</span>
           </h1>
+          <p className="mt-2 text-sm text-gray-600">Create an account to get started</p>
         </header>
 
-        <section className="rounded-2xl border border-gray-100 bg-white p-8 shadow-xl">
+        <section className="auth-card rounded-2xl border border-white/80 bg-white p-7 shadow-xl shadow-slate-900/10 sm:p-8">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-900">Sign up</h2>
-            <p className="mt-1 text-sm text-gray-600">Enter your details to get started.</p>
+            <p className="mt-1 text-sm text-gray-600">Enter your details below.</p>
           </div>
 
           {error && (
@@ -89,15 +94,15 @@ function SignUp() {
               <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} value={form.confirmPassword} onChange={handleChange} className={inputClassName} placeholder="Enter your password again" required />
             </div>
 
-            <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 py-3.5 font-semibold text-white shadow-lg transition hover:brightness-105 active:scale-[0.99]">
+            <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 py-3.5 font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0">
               Create account
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-gray-600">
+          <p className="mt-6 text-center text-sm text-gray-600">
             Already have an account?{' '}
             <Link to="/" className="font-semibold text-blue-600 transition hover:text-blue-700">Sign in</Link>
-          </div>
+          </p>
         </section>
       </main>
     </div>

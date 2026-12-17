@@ -6,23 +6,22 @@ function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isEnteringDashboard, setIsEnteringDashboard] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
-
-   
     if (username === 'user' && password === '1234') {
+      setLoading(true);
+      setIsEnteringDashboard(true);
       localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('username', username);
       
       setTimeout(() => {
-        setLoading(false);
         navigate('/dashboard');
-      }, 800);
+      }, 420);
     } else {
       setLoading(false);
       setError('Invalid username or password');
@@ -30,7 +29,7 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className={`auth-screen min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 flex items-center justify-center p-4 relative overflow-hidden${isEnteringDashboard ? ' auth-screen--leaving' : ''}`}>
       {/* Animated Background Shapes */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-200/40 rounded-full blur-3xl animate-float"></div>
@@ -47,7 +46,7 @@ function Login() {
         </div>
 
         {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 animate-slide-up">
+        <div className="auth-card bg-white rounded-2xl shadow-xl border border-gray-100 p-8 animate-slide-up">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h2>
             <p className="text-gray-600 text-sm">Sign in to access your dashboard</p>
