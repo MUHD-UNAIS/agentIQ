@@ -6,6 +6,9 @@ function Dashboard() {
   const username = localStorage.getItem('username');
   const [selectedStat, setSelectedStat] = useState(null);
   const [activeNav, setActiveNav] = useState('overview');
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem('dashboard-theme') === 'dark'
+  );
 
   useEffect(() => {
     if (!localStorage.getItem('isAuthenticated')) {
@@ -17,6 +20,14 @@ function Dashboard() {
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('username');
     navigate('/');
+  };
+
+  const toggleTheme = () => {
+    setDarkMode((currentMode) => {
+      const nextMode = !currentMode;
+      localStorage.setItem('dashboard-theme', nextMode ? 'dark' : 'light');
+      return nextMode;
+    });
   };
 
   const pageContent = {
@@ -84,7 +95,7 @@ function Dashboard() {
   ];
 
   return (
-    <div className="dashboard-app">
+    <div className={`dashboard-app${darkMode ? ' dashboard-app--dark' : ''}`}>
       <div className="dashboard-frame">
         <aside className="dashboard-sidebar">
           <button
@@ -210,6 +221,26 @@ function Dashboard() {
                 <span>Welcome back</span>
                 <strong>{username || 'User'}</strong>
               </div>
+              <button
+                type="button"
+                className="dashboard-theme-toggle"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+                aria-pressed={darkMode}
+                title={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+              >
+                {darkMode ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z" />
+                  </svg>
+                )}
+                <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
+              </button>
               <button className="dashboard-logout" onClick={handleLogout}>
                 Logout
               </button>
