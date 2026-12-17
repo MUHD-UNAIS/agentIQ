@@ -112,6 +112,7 @@ git diff \
         )
 
 
+    
     @staticmethod
     def publish_directory(
         temp_dir,
@@ -123,17 +124,13 @@ git diff \
 
             try:
 
-                self.publish_directory(
-                    temp_dir,
-                    run_dir
-                )
+                temp_dir.rename(run_dir)
 
                 return
 
             except PermissionError:
 
                 if attempt == max_attempts - 1:
-
                     raise
 
                 delay = min(
@@ -147,10 +144,7 @@ git diff \
                 )
 
                 time.sleep(delay)
-
-
-
-
+    
     def save_run(
         self,
         task,
