@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 function ModelTest() {
   const navigate = useNavigate();
   const username = localStorage.getItem('username');
-  
+
   const [selectedModel, setSelectedModel] = useState('gpt-4');
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([]);
@@ -63,7 +63,7 @@ function ModelTest() {
               </div>
               <h1 className="text-xl font-bold text-gray-900">Agent IQ</h1>
             </div>
-            
+
             <nav className="flex gap-1">
               <button
                 onClick={() => navigate('/dashboard')}
@@ -78,7 +78,7 @@ function ModelTest() {
               </button>
             </nav>
           </div>
-          
+
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600">Welcome, <span className="font-semibold">{username}</span></span>
             <button
@@ -103,7 +103,7 @@ function ModelTest() {
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Select Model</h3>
-              
+
               <div className="space-y-2">
                 {models.map((model) => (
                   <button

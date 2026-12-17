@@ -1,10 +1,11 @@
 {
-  "name": "frontend",
+  "name": "agent-iq",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start": "vite",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"

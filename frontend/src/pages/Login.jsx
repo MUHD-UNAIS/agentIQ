@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 function Login() {
   const [username, setUsername] = useState('');
@@ -14,7 +14,7 @@ function Login() {
     setError('');
     setLoading(true);
 
-    // Hardcoded credentials check
+   
     if (username === 'user' && password === '1234') {
       localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('username', username);
@@ -41,13 +41,9 @@ function Login() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo and Header */}
         <div className="text-center mb-8 animate-slide-down">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 via-cyan-600 to-teal-600 rounded-2xl mb-4 shadow-lg shadow-blue-500/30 animate-pulse-glow">
-            <svg className="w-8 h-8 text-white animate-bounce-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
+        
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Agent<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600">IQ</span></h1>
-          <p className="text-gray-600">AI Coding Agent Evaluation Platform</p>
+         
         </div>
 
         {/* Login Card */}
@@ -173,17 +169,14 @@ function Login() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
               Don't have an account?{' '}
-              <a href="#" className="text-blue-600 hover:text-blue-700 font-semibold transition-colors">
+              <Link to="/signup" className="text-blue-600 hover:text-blue-700 font-semibold transition-colors">
                 Sign up for free
-              </a>
+              </Link>
             </p>
           </div>
         </div>
 
-        {/* Footer */}
-        <p className="text-center text-gray-500 text-sm mt-6">
-          © 2024 AgentIQ. All rights reserved.
-        </p>
+       
       </div>
     </div>
   );
