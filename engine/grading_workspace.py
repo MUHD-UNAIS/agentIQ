@@ -1,6 +1,7 @@
 
 import json
 
+
 from contextlib import contextmanager
 
 from docker.errors import NotFound
@@ -16,6 +17,10 @@ from engine.evaluation_runner import (
     REVIEWED_HEAD,
     REVIEWED_TREE,
     ENVIRONMENT_DIR
+)
+
+from engine.evaluation_profile import (
+    validate_evaluation_provenance
 )
 
 
@@ -84,14 +89,11 @@ class GradingWorkspaceManager:
                 "Environment image not reviewed"
             )
 
-        if (
-            grading_input.evaluation_metadata["image_id"]
-            != report["image_id"]
-        ):
-
-            raise RuntimeError(
-                "Evaluation and grading image mismatch"
-            )
+        validate_evaluation_provenance(
+            grading_input.evaluation_metadata,
+            task,
+            report["image_id"]
+        )
 
         return report["image_id"]
 

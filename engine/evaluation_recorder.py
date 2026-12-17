@@ -7,6 +7,9 @@ import time
 
 from pathlib import Path
 from datetime import datetime, timezone
+from engine.evaluation_profile import (
+    validate_evaluation_provenance
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -151,8 +154,31 @@ git diff \
         agent_result,
         context,
         workspace,
-        image_id
+        image_id,
+        evaluation_mode="controlled_mock",
+        evaluation_profile=None
     ):
+
+        if evaluation_mode not in (
+            "controlled_mock",
+            "controlled_clean_mock"
+        ):
+
+            raise ValueError("Invalid evaluation mode")
+
+        if evaluation_mode == "controlled_mock":
+
+            if evaluation_profile is not None:
+
+                raise ValueError(
+                    "Unexpected dual-environment profile"
+                )
+
+        elif evaluation_profile is None:
+
+            raise ValueError(
+                "Dual-environment evaluation profile is required"
+            )
 
         if agent_result.task_id != task.task_id:
 
@@ -256,8 +282,44 @@ git diff \
             }
         }
 
+        if evaluation_mode == "controlled_clean_mock":
+
+            metadata.update({
+                "evaluation_mode": evaluation_mode,
+
+                # image_id continues to represent the
+                # actual image used for agent execution.
+                "execution_image_id": image_id,
+
+                "grading_image_id": (
+                    evaluation_profile[
+                        "grading_environment"
+                    ]["image_id"]
+                ),
+
+                "protocol_id": (
+                    evaluation_profile["protocol_id"]
+                ),
+
+                "profile_id": (
+                    evaluation_profile["profile_id"]
+                ),
+
+                "evaluation_profile": evaluation_profile,
+
+                "calibration_eligible": False
+            })
+
         try:
 
+            if evaluation_mode == "controlled_clean_mock":
+
+                validate_evaluation_provenance(
+                    metadata,
+                    task,
+                    metadata["grading_image_id"]
+                )
+    
             self.write_json(
                 temp_dir / "evaluation.json",
                 metadata
@@ -274,7 +336,10 @@ git diff \
 
             # Publish the completed evaluation directory.
 
-            temp_dir.rename(run_dir)
+            self.publish_directory(
+                temp_dir,
+                run_dir
+            )
 
         except Exception:
 

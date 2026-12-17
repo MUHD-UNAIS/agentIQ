@@ -5,6 +5,7 @@ import base64
 import hashlib
 import shutil
 import time
+import argparse
 
 from pathlib import Path
 from datetime import datetime, timezone
@@ -21,6 +22,11 @@ from agents.agent_context import AgentContext
 from agents.mock_agent import MockAgent
 
 from engine.evaluation_recorder import EvaluationRecorder
+
+from engine.evaluation_profile import (
+    EvaluationProtocol,
+    build_evaluation_profile
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -143,7 +149,11 @@ class EvaluationRunner:
         return report
 
 
-    def verify_source(self, session):
+    def verify_source(
+        self,
+        session,
+        expected_head=REVIEWED_HEAD
+    ):
 
         result = session.execute([
             "git",
@@ -156,7 +166,7 @@ class EvaluationRunner:
         if (
             result["exit_code"] != 0
             or result["output"].strip()
-            != REVIEWED_HEAD
+            != expected_head
         ):
 
             raise RuntimeError(
@@ -237,7 +247,21 @@ class EvaluationRunner:
         print("Artifact integrity: PASSED")
 
 
-    def run(self, task_id, max_commands=20):
+    def run(
+        self,
+        task_id,
+        max_commands=20,
+        evaluation_mode="controlled_mock"
+    ):
+
+        if evaluation_mode not in (
+            "controlled_mock",
+            "controlled_clean_mock"
+        ):
+
+            raise ValueError(
+                "Unsupported evaluation mode"
+            )
 
         if (
             type(max_commands) is not int
@@ -274,7 +298,51 @@ class EvaluationRunner:
 
         environment = self.load_environment(task)
 
+        evaluation_profile = None
+
+        expected_head = REVIEWED_HEAD
+
         image_id = environment["image_id"]
+
+        if evaluation_mode == "controlled_clean_mock":
+
+            protocol = EvaluationProtocol(
+                max_commands=max_commands,
+                max_tool_requests=max_commands,
+                cpu_limit=self.config.cpu_limit,
+                memory_limit_mb=self.config.memory_limit_mb,
+                process_limit=self.config.process_limit,
+                command_timeout_seconds=self.config.timeout_seconds,
+                session_timeout_seconds=(
+                    self.config.session_timeout_seconds
+                ),
+                max_output_bytes=self.config.max_output_bytes
+            )
+
+            evaluation_profile = build_evaluation_profile(
+                task_id,
+                protocol
+            )
+
+            image_id = evaluation_profile[
+                "execution_environment"
+            ]["image_id"]
+
+            expected_head = evaluation_profile[
+                "execution_environment"
+            ]["source_commit"]
+
+            print(
+                "Trusted grading image:",
+                evaluation_profile[
+                    "grading_environment"
+                ]["image_id"]
+            )
+
+            print(
+                "Evaluation profile:",
+                evaluation_profile["profile_id"]
+            )
 
         print("Docker image:", image_id)
 
@@ -284,7 +352,7 @@ class EvaluationRunner:
 
         agent = MockAgent()
 
-        print("Evaluation mode: controlled_mock")
+        print("Evaluation mode:", evaluation_mode)
 
         print("Agent:", agent.name)
 
@@ -307,7 +375,10 @@ class EvaluationRunner:
 
                 print("Container ID:", container_id)
 
-                self.verify_source(session)
+                self.verify_source(
+                    session,
+                    expected_head=expected_head
+                )
 
                 # Stage 4: Prepare isolated workspace.
 
@@ -352,16 +423,13 @@ class EvaluationRunner:
                 print("\n--- Stage 6: Evaluation Recording ---")
 
                 saved = self.recorder.save_run(
-
                     task=task,
-
                     agent_result=agent_result,
-
                     context=context,
-
                     workspace=workspace,
-
-                    image_id=image_id
+                    image_id=image_id,
+                    evaluation_mode=evaluation_mode,
+                    evaluation_profile=evaluation_profile
                 )
 
                 print("Evaluation ID:", saved["run_id"])
@@ -416,7 +484,7 @@ class EvaluationRunner:
 
             "agent_name": agent.name,
 
-            "evaluation_mode": "controlled_mock",
+            "evaluation_mode": evaluation_mode,
 
             "status": agent_result.status,
 
@@ -455,6 +523,26 @@ class EvaluationRunner:
                 saved["run_directory"]
         }
 
+        if evaluation_profile is not None:
+
+            summary.update({
+                "execution_image_id": image_id,
+
+                "grading_image_id": (
+                    evaluation_profile[
+                        "grading_environment"
+                    ]["image_id"]
+                ),
+
+                "profile_id": (
+                    evaluation_profile["profile_id"]
+                ),
+
+                "protocol_id": (
+                    evaluation_profile["protocol_id"]
+                )
+            })
+
         print("\n" + "=" * 60)
 
         print("EVALUATION SUMMARY")
@@ -489,6 +577,15 @@ def main():
         default=20
     )
 
+    parser.add_argument(
+        "--evaluation-mode",
+        choices=[
+            "controlled_mock",
+            "controlled_clean_mock"
+        ],
+        default="controlled_mock"
+    )
+
     args = parser.parse_args()
 
     config = SandboxConfig(
@@ -511,10 +608,9 @@ def main():
     try:
 
         summary = runner.run(
-
             task_id=args.task_id,
-
-            max_commands=args.max_commands
+            max_commands=args.max_commands,
+            evaluation_mode=args.evaluation_mode
         )
 
     except Exception as error:

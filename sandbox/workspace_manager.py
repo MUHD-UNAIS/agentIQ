@@ -114,6 +114,29 @@ find astropy -type f -name '*.so' -print0 \
 
     done
 
+# Preserve the generated Astropy version module
+# when it is available in the source environment.
+VERSION_FILE=astropy/_version.py
+
+if [ -f "$SOURCE/$VERSION_FILE" ]; then
+
+    if [ ! -e "$TARGET/$VERSION_FILE" ]; then
+
+        cp -- "$SOURCE/$VERSION_FILE" \
+            "$TARGET/$VERSION_FILE"
+
+        printf '/%s\n' "$VERSION_FILE" \
+            >> "$TARGET/.git/info/exclude"
+
+        cmp -s "$SOURCE/$VERSION_FILE" \
+            "$TARGET/$VERSION_FILE"
+
+        echo "Generated Astropy version metadata prepared."
+
+    fi
+
+fi
+
 cd "$TARGET"
 
 echo "Native runtime extensions prepared."

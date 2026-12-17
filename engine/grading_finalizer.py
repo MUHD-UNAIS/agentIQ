@@ -12,6 +12,12 @@ from datetime import datetime, timezone
 
 from engine.correctness_scorer import CorrectnessScorer
 
+from engine.evaluation_profile import (
+    REVIEWED_GRADING_IMAGE,
+    load_agent_task,
+    validate_evaluation_provenance
+)
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -175,6 +181,51 @@ class GradingFinalizer:
             agent_id
         )
 
+        evaluation_mode = metadata.get(
+            "evaluation_mode",
+            "controlled_mock"
+        )
+
+        if evaluation_mode == "controlled_clean_mock":
+
+            task = load_agent_task(
+                metadata["task_id"]
+            )
+
+            if (
+                metadata["expected_base_commit"]
+                != task.repository.base_commit
+            ):
+
+                raise ValueError(
+                    "Evaluation base commit mismatch"
+                )
+
+            expected_grading_image = REVIEWED_GRADING_IMAGE
+
+            validate_evaluation_provenance(
+                metadata,
+                task,
+                expected_grading_image
+            )
+
+        elif evaluation_mode == "controlled_mock":
+
+            # Preserve the existing legacy evaluation behavior.
+            expected_grading_image = metadata["image_id"]
+
+            validate_evaluation_provenance(
+                metadata,
+                None,
+                expected_grading_image
+            )
+
+        else:
+
+            raise ValueError(
+                "Unsupported evaluation mode"
+            )
+
         for report in (baseline, reference, agent):
 
             if report["task_id"] != metadata["task_id"]:
@@ -183,10 +234,9 @@ class GradingFinalizer:
 
             if (
                 report["environment"]["image_id"]
-                != metadata["image_id"]
+                != expected_grading_image
             ):
-
-                raise ValueError("Image ID mismatch")
+                raise ValueError("Grading image ID mismatch")
 
             if (
                 report["environment"]["expected_base_commit"]
